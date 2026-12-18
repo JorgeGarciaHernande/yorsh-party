@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Adivínalo">
+<meta name="theme-color" content="#12101c">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Yorsh Party · ¡Adivínalo!</title>
+<style>
+:root{--bg:#12101c;--card:#1f1b33;--txt:#fff;--muted:#a9a3c7;--ok:#22c55e;--pass:#f97316}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);
+  font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.screen{display:none}
+.screen.on{display:block}
+
+/* ---------- HOME ---------- */
+#home{padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);max-width:980px;margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:space-between}
+.brand small{letter-spacing:.22em;font-weight:800;color:var(--muted);font-size:12px}
+#snd{background:var(--card);border:0;border-radius:14px;width:44px;height:44px;font-size:20px}
+h1{font-size:44px;line-height:1;margin:6px 0 18px;font-weight:900;
+  background:linear-gradient(90deg,#fde047,#f472b6 50%,#818cf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.label{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.seg{display:flex;background:var(--card);border-radius:16px;padding:4px;margin-bottom:22px}
+.seg button{flex:1;border:0;background:transparent;padding:12px 0;border-radius:12px;font-weight:900;font-size:17px;color:var(--muted)}
+.seg button.sel{background:#fff;color:#12101c}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cat{border:0;border-radius:22px;padding:16px 14px 14px;min-height:128px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.2);transition:transform .08s}
+.cat:active{transform:scale(.96)}
+.cat .em{font-size:38px;line-height:1}
+.cat .nm{font-weight:900;font-size:19px;line-height:1.1;margin-top:10px}
+.cat .ct{font-size:12px;opacity:.85;font-weight:700;margin-top:2px}
+details{margin-top:24px;background:var(--card);border-radius:18px;padding:14px 16px}
+summary{font-weight:900;font-size:16px;list-style:none}
+summary::-webkit-details-marker{display:none}
+details p,details li{color:#d6d1f0;font-size:15px;line-height:1.45}
+details ul{padding-left:18px;margin:8px 0}
+
+/* ---------- STAGE (juego) ---------- */
+#stage{position:fixed;left:50%;top:50%;display:none;overflow:hidden;background:var(--deck,#7c3aed);transform:translate(-50%,-50%);z-index:10}
+#stage.on{display:block}
+.view{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4% 7%}
+.view.on{display:flex}
+#quit{position:absolute;top:4%;left:4%;z-index:8;border:0;background:rgba(0,0,0,.22);width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:900}
+.pemoji{font-size:min(16vmin,90px);line-height:1}
+.pname{font-weight:900;font-size:min(5vmin,26px);opacity:.85;margin-top:6px}
+.ptitle{font-weight:900;font-size:min(8.5vmin,48px);line-height:1.05;margin:12px 0 14px}
+.prules{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.prules span{background:rgba(0,0,0,.22);padding:8px 14px;border-radius:999px;font-weight:800;font-size:min(3.8vmin,18px)}
+.ptap{margin-top:18px;font-weight:900;font-size:min(4.5vmin,22px);animation:pulse 1.2s infinite}
+#countNum{font-size:min(55vmin,320px);font-weight:900;line-height:1;text-shadow:0 8px 0 rgba(0,0,0,.18)}
+.topbar{position:absolute;top:4%;left:0;right:0;display:flex;justify-content:center;pointer-events:none}
+#timer{font-weight:900;font-size:min(10vmin,56px);background:rgba(0,0,0,.2);min-width:2.4em;padding:0 .3em;border-radius:999px;line-height:1.3}
+#timer.low{color:#fde047;animation:pulse .5s infinite}
+#score{position:absolute;right:5%;top:50%;transform:translateY(-50%);font-weight:900;font-size:min(5vmin,26px);opacity:.9}
+.wordbox{flex:1;width:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;padding-top:6%}
+#word{width:100%;font-weight:900;line-height:1.02;text-shadow:0 5px 0 rgba(0,0,0,.18);overflow-wrap:normal;word-break:keep-all;hyphens:none}
+.hints{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:space-between;padding:0 6%;font-size:max(11px,2.6vmin);font-weight:800;opacity:.65;pointer-events:none}
+.tap{position:absolute;top:0;bottom:0;width:50%;z-index:2}
+#tapL{left:0}#tapR{right:0}
+#vFlash{z-index:6}
+#vFlash.okc{background:var(--ok)}
+#vFlash.psc{background:var(--pass)}
+#flashTxt{font-size:min(20vmin,150px);font-weight:900;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.15);animation:pop .25s ease-out}
+.endTxt{font-size:min(22vmin,160px);font-weight:900;animation:pop .3s ease-out}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ---------- RESULTADOS ---------- */
+#results{padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);max-width:760px;margin:0 auto}
+#resHead{border-radius:26px;padding:22px;text-align:center;box-shadow:inset 0 -8px 0 rgba(0,0,0,.2)}
+#resDeck{font-weight:900;font-size:18px;opacity:.9}
+#resScore{font-size:84px;font-weight:900;line-height:1;margin:8px 0 2px}
+#resSub{font-weight:800;opacity:.9}
+#resList{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+#resList li{background:var(--card);border-radius:14px;padding:12px 14px;font-weight:800;font-size:17px;display:flex;gap:10px;align-items:center}
+#resList li.ok .ic{color:var(--ok)}
+#resList li.no{color:#8f88b3}
+#resList li.no .tx{text-decoration:line-through}
+#resList li.na{color:#8f88b3}
+.ic{font-size:20px;width:22px;text-align:center}
+.btns{display:flex;gap:10px}
+.btns button{flex:1;border:0;border-radius:18px;padding:16px;font-weight:900;font-size:18px}
+#again{background:#fff;color:#12101c}
+#back{background:var(--card)}
+
+/* ---------- PESTAÑAS / IMPOSTOR SETUP ---------- */
+.tabs{display:flex;gap:8px;margin:14px 0 2px}
+.tabs button{flex:1;border:0;border-radius:16px;padding:12px 6px;background:var(--card);font-weight:900;font-size:16px;color:var(--muted)}
+.tabs button.sel{background:linear-gradient(90deg,#f472b6,#818cf8);color:#fff}
+[hidden]{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.chip{border:0;background:var(--card);border-radius:999px;padding:10px 14px;font-weight:800;font-size:15px}
+.chip.sel{background:#fff;color:#12101c}
+.chip .x{opacity:.55;margin-left:8px}
+.padd{display:flex;gap:8px;margin-bottom:10px}
+.padd input{flex:1;min-width:0;background:var(--card);border:2px solid transparent;border-radius:14px;padding:12px 14px;color:#fff;font:inherit;font-size:16px;font-weight:700;outline:none;-webkit-user-select:text;user-select:text}
+.padd input:focus{border-color:#818cf8}
+.padd button{border:0;border-radius:14px;padding:0 18px;background:#fff;color:#12101c;font-weight:900}
+.opt{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:14px;font-weight:800;margin:-8px 0 22px}
+.opt input{width:22px;height:22px;accent-color:#818cf8}
+.mini{border:0;background:var(--card);color:var(--muted);border-radius:10px;padding:4px 10px;font-size:12px;font-weight:800;margin-left:8px;letter-spacing:0;text-transform:none}
+.big{display:block;width:100%;border:0;border-radius:18px;padding:18px;font-weight:900;font-size:20px;margin-top:22px;
+  background:linear-gradient(90deg,#f472b6,#818cf8);color:#fff;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.big:disabled{background:#2a2545;color:var(--muted)}
+.board{width:100%;max-width:440px;background:rgba(0,0,0,.25);border-radius:18px;padding:6px 16px;text-align:left}
+.board div{display:flex;justify-content:space-between;padding:9px 0;font-weight:800;font-size:16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.board div:last-child{border-bottom:0}
+
+/* ---------- IMPOSTOR JUEGO ---------- */
+#imp{position:fixed;inset:0;background:var(--bg);z-index:20}
+#imp.on{display:block}
+#iQuit{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:16px;z-index:5;border:0;background:rgba(255,255,255,.12);width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:900}
+.iv{position:absolute;inset:0;display:none;flex-direction:column;overflow:auto;text-align:center;
+  padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 24px)}
+.iv.on{display:flex}
+.iv.good{background:#15803d}.iv.bad{background:#b91c1c}
+.ivin{margin:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
+.kicker{font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+.kicker.light{color:rgba(255,255,255,.85)}
+.huge{font-size:clamp(40px,12vw,92px);font-weight:900;line-height:1.02;overflow-wrap:anywhere}
+.huge.sm{font-size:clamp(32px,9vw,64px)}
+.rsub{font-weight:800;font-size:18px;opacity:.9}
+.note{color:var(--muted);font-weight:700;font-size:14px}
+.btn{border:0;border-radius:18px;padding:16px 22px;font-weight:900;font-size:18px;background:#fff;color:#12101c;min-width:200px}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.role{width:100%;max-width:520px;border-radius:28px;padding:34px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.2);animation:pop .25s ease-out}
+.role.good{background:#2563eb}.role.bad{background:#b91c1c}
+.starter{font-size:20px;font-weight:700}
+.starter b{font-weight:900;color:#fde047}
+.ttimer{font-size:clamp(56px,18vw,120px);font-weight:900;font-variant-numeric:tabular-nums}
+.ttimer.low{color:#fde047;animation:pulse .5s infinite}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;width:100%;max-width:560px}
+.vgrid button{border:0;border-radius:18px;padding:22px 10px;background:var(--card);font-weight:900;font-size:20px;overflow-wrap:anywhere}
+.vgrid button:active{transform:scale(.96)}
+.outbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#outRes:not(:empty){animation:pop .3s ease-out}
+
+/* ---------- BOMBA ---------- */
+.tabs button{font-size:15px}
+.bdesc{color:#d6d1f0;font-weight:700;font-size:15px;line-height:1.4;margin:-12px 0 22px}
+#bomb{position:fixed;inset:0;background:var(--bg);z-index:20}
+#bomb.on{display:block}
+#bQuit{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:16px;z-index:5;border:0;background:rgba(255,255,255,.12);width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:900}
+.bv{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;text-align:center;gap:12px;overflow:auto;
+  padding:calc(env(safe-area-inset-top) + 70px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+.bv.on{display:flex}
+.bwordbox{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+#bWord{width:100%;font-weight:900;line-height:1.02;text-shadow:0 5px 0 rgba(0,0,0,.25)}
+#bWord.pop{animation:pop .2s ease-out}
+#bEmoji{font-size:64px;line-height:1;animation:beat var(--beat,1s) infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.22)}}
+.bbtns{display:flex;gap:10px;width:100%;max-width:560px}
+.bbtns .btn{min-width:0}
+#bSkip{flex:0 0 auto}
+.bnext{flex:1;padding:26px 10px;font-size:22px;background:#facc15}
+.bnext:active,#bSkip:active{transform:scale(.97)}
+#bBoom{background:#b91c1c}
+.boomtxt{font-size:clamp(72px,22vw,150px);font-weight:900;line-height:.95;animation:shake .5s}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-14px,6px) rotate(-4deg)}40%{transform:translate(12px,-8px) rotate(4deg)}60%{transform:translate(-8px,4px)}80%{transform:translate(6px,-2px)}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen on">
+  <div class="brand"><small>YORSH PARTY</small><button id="snd" aria-label="Sonido">🔊</button></div>
+  <div class="tabs" id="tabs"><button data-t="g">🤳 Adivínalo</button><button data-t="i">🕵️ Impostor</button><button data-t="b">💣 Bomba</button></div>
+  <h1 id="title">¡Adivínalo!</h1>
+  <div id="gPanel">
+  <p class="label">Duración de la ronda</p>
+  <div class="seg" id="seg">
+    <button data-s="30">30 s</button><button data-s="40">40 s</button><button data-s="60">60 s</button>
+  </div>
+  <p class="label">Elige categoría</p>
+  <div class="grid" id="grid"></div>
+  <details>
+    <summary>¿Cómo se juega? ▾</summary>
+    <ul>
+      <li>Elige categoría y ponte el teléfono <b>en la frente, acostado</b>, con la pantalla hacia tus amigos.</li>
+      <li>Ellos te dan pistas, actúan o tararean sin decir la palabra.</li>
+      <li><b>Inclina la cabeza hacia abajo</b> (pantalla al piso) cuando adivines ✅</li>
+      <li><b>Inclina hacia arriba</b> (pantalla al techo) para pasar ⏭️</li>
+      <li>También puedes <b>tocar la mitad izquierda</b> para correcto y la <b>derecha</b> para pasar.</li>
+    </ul>
+    <p>Tip: en iPhone agrégalo a la pantalla de inicio (Compartir → Agregar a inicio) para jugar en pantalla completa. Si no se oye nada, revisa que el iPhone no esté en modo silencio.</p>
+  </details>
+  </div>
+
+  <div id="iPanel" hidden>
+    <p class="label">Jugadores <span id="pCount"></span></p>
+    <form id="pForm" class="padd"><input id="pName" placeholder="Nombre del jugador" maxlength="16" autocomplete="off" enterkeyhint="done"><button type="submit">Agregar</button></form>
+    <div id="pList" class="chips"></div>
+    <p class="label">Impostores</p>
+    <div class="seg" id="impSeg"></div>
+    <label class="opt"><input type="checkbox" id="optHint"><span>El impostor sabe la categoría</span></label>
+    <p class="label">Tiempo para discutir</p>
+    <div class="seg" id="talkSeg"><button data-t="0">Libre</button><button data-t="120">2 min</button><button data-t="180">3 min</button><button data-t="300">5 min</button></div>
+    <p class="label">Categoría</p>
+    <div class="chips" id="iCats"></div>
+    <div id="iBoardWrap" hidden>
+      <p class="label">Puntos <button id="iReset" class="mini">Reiniciar</button></p>
+      <div class="board" id="iBoard"></div>
+    </div>
+    <details>
+      <summary>¿Cómo se juega? ▾</summary>
+      <ul>
+        <li>Se pasan el teléfono: cada quien toca para ver su palabra <b>en secreto</b> y lo oculta antes de pasarlo.</li>
+        <li>Todos tienen la misma palabra… menos el <b>impostor</b>, que no la sabe.</li>
+        <li>Por turnos, cada quien dice <b>una palabra o frase</b> relacionada, sin ser tan obvio que el impostor la adivine.</li>
+        <li>Al final votan a quién sacar. Si sacan a un inocente, gana el impostor. Si lo atrapan, todavía puede robarse la victoria adivinando la palabra.</li>
+        <li>Puntos: si ganan los civiles, +1 a cada civil. Si gana el impostor, +2 a cada impostor.</li>
+      </ul>
+    </details>
+    <button id="iStart" class="big">Empezar</button>
+  </div>
+
+  <div id="bPanel" hidden>
+    <p class="label">Modo</p>
+    <div class="seg" id="bModeSeg"><button data-m="words">💬 Palabras</button><button data-m="syl">🔤 Sílabas</button></div>
+    <p class="bdesc" id="bDesc"></p>
+    <p class="label">Mecha</p>
+    <div class="seg" id="bFuseSeg"><button data-f="corta">Corta</button><button data-f="normal">Normal</button><button data-f="larga">Larga</button></div>
+    <div id="bCatsWrap"><p class="label">Categoría</p><div class="chips" id="bCats"></div></div>
+    <div id="bBoardWrap" hidden>
+      <p class="label">Explosiones 💥 <button id="bReset" class="mini">Reiniciar</button></p>
+      <div class="board" id="bBoard"></div>
+    </div>
+    <details>
+      <summary>¿Cómo se juega? ▾</summary>
+      <ul>
+        <li>Siéntense en círculo. Quien tiene el teléfono ve la palabra o sílaba.</li>
+        <li><b>Palabras:</b> descríbela sin decirla ni decir cómo suena. Cuando alguien la adivine, toca <b>¡Listo, pásala!</b> y pásale el teléfono al de tu derecha.</li>
+        <li><b>Sílabas:</b> di una palabra que lleve esa sílaba (en cualquier parte), toca <b>¡Listo!</b> y pásalo. No se vale repetir palabras.</li>
+        <li>La bomba explota en un momento al azar. <b>Pierde quien la tenga en la mano.</b></li>
+        <li>Si agregaste jugadores en el Impostor, aquí se lleva la cuenta de quién explotó más veces.</li>
+      </ul>
+    </details>
+    <button id="bStart" class="big">💣 Encender la mecha</button>
+  </div>
+</section>
+
+<!-- BOMBA -->
+<section id="bomb" class="screen">
+  <button id="bQuit" aria-label="Salir">✕</button>
+  <div id="bPlay" class="bv">
+    <div class="kicker light" id="bLabel"></div>
+    <div class="bwordbox"><div id="bWord"></div></div>
+    <div id="bEmoji">💣</div>
+    <div class="bbtns"><button id="bSkip" class="btn ghost">Saltar</button><button id="bNext" class="btn bnext">✓ ¡Listo, pásala!</button></div>
+  </div>
+  <div id="bBoom" class="bv"><div class="ivin">
+    <div class="boomtxt">💥<br>¡BOOM!</div>
+    <div class="rsub" id="bLast"></div>
+    <div id="bWhoWrap" class="ivin">
+      <div class="kicker light">¿Quién la tenía?</div>
+      <div class="vgrid" id="bWho"></div>
+    </div>
+    <div class="board" id="bEndBoard" hidden></div>
+    <div class="outbtns"><button class="btn ghost" id="bMenu">Menú</button><button class="btn" id="bAgain">Otra ronda</button></div>
+  </div></div>
+</section>
+
+<!-- IMPOSTOR -->
+<section id="imp" class="screen">
+  <button id="iQuit" aria-label="Salir">✕</button>
+  <div id="ivPass" class="iv"><div class="ivin">
+    <div class="kicker" id="passNum"></div>
+    <div class="kicker">Pásale el teléfono a</div>
+    <div class="huge" id="passName"></div>
+    <button class="btn" id="btnReveal">👀 Ver mi palabra</button>
+    <div class="note">Que nadie más vea la pantalla</div>
+  </div></div>
+  <div id="ivShow" class="iv"><div class="ivin">
+    <div class="role" id="roleBox">
+      <div class="kicker light" id="roleTop"></div>
+      <div class="huge" id="roleWord"></div>
+      <div class="rsub" id="roleSub"></div>
+    </div>
+    <button class="btn" id="btnHide">Listo, ocultar</button>
+  </div></div>
+  <div id="ivTalk" class="iv"><div class="ivin">
+    <div class="huge">¡A discutir!</div>
+    <div class="kicker" id="impInfo"></div>
+    <div class="starter">Empieza <b id="starter"></b> y siguen en orden</div>
+    <div id="talkTimer" class="ttimer"></div>
+    <button class="btn" id="btnVote">🗳️ Ir a votar</button>
+  </div></div>
+  <div id="ivVote" class="iv"><div class="ivin">
+    <div class="huge sm">¿A quién sacan?</div>
+    <div class="kicker" id="voteInfo"></div>
+    <div class="vgrid" id="vGrid"></div>
+  </div></div>
+  <div id="ivOut" class="iv"><div class="ivin">
+    <div class="kicker light" id="outName"></div>
+    <div class="huge" id="outRes"></div>
+    <div class="rsub" id="outNote"></div>
+    <div class="outbtns" id="outBtns"></div>
+  </div></div>
+  <div id="ivEnd" class="iv"><div class="ivin">
+    <div class="huge sm" id="endTitle"></div>
+    <div class="rsub">La palabra era</div>
+    <div class="huge" id="endWord"></div>
+    <div class="rsub" id="endImps"></div>
+    <div class="board" id="endBoard"></div>
+    <div class="outbtns"><button class="btn ghost" id="btnMenu">Menú</button><button class="btn" id="btnAgain">Otra ronda</button></div>
+  </div></div>
+</section>
+
+<!-- JUEGO -->
+<div id="stage">
+  <button id="quit" aria-label="Salir">✕</button>
+  <div id="vPrep" class="view">
+    <div class="pemoji" id="prepEmoji"></div>
+    <div class="pname" id="prepName"></div>
+    <div class="ptitle">Ponte el teléfono en la frente</div>
+    <div class="prules"><span>↓ Abajo / toca izq. = Correcto</span><span>↑ Arriba / toca der. = Paso</span></div>
+    <div class="ptap">Toca la pantalla para empezar</div>
+  </div>
+  <div id="vCount" class="view"><div id="countNum">3</div></div>
+  <div id="vPlay" class="view">
+    <div class="topbar"><div id="timer">60</div></div>
+    <div id="score">0 ✓</div>
+    <div class="wordbox"><div id="word"></div></div>
+    <div class="hints"><span>◀ correcto</span><span>paso ▶</span></div>
+    <div id="tapL" class="tap"></div><div id="tapR" class="tap"></div>
+  </div>
+  <div id="vFlash" class="view"><div id="flashTxt"></div></div>
+  <div id="vEnd" class="view"><div class="endTxt">¡TIEMPO!</div></div>
+</div>
+
+<!-- RESULTADOS -->
+<section id="results" class="screen">
+  <div id="resHead">
+    <div id="resDeck"></div>
+    <div id="resScore">0</div>
+    <div id="resSub"></div>
+  </div>
+  <ul id="resList"></ul>
+  <div class="btns"><button id="back">Categorías</button><button id="again">Otra ronda</button></div>
+</section>
+
+<script>
+/* ================= MAZOS ================= */
+const DECKS = [
+{id:'videojuegos', name:'Videojuegos', emoji:'🎮', color:'#7c3aed', words:["Minecraft", "Fortnite", "Mario Kart", "The Legend of Zelda", "Pokémon", "GTA", "Call of Duty", "FIFA", "Among Us", "Tetris", "Pac-Man", "Halo", "God of War", "The Last of Us", "Red Dead Redemption", "Elden Ring", "Dark Souls", "Hollow Knight", "Animal Crossing", "Super Smash Bros", "Street Fighter", "Mortal Kombat", "Resident Evil", "Silent Hill", "Crash Bandicoot", "Overwatch", "League of Legends", "Valorant", "Counter-Strike", "Free Fire", "Clash Royale", "Candy Crush", "Angry Birds", "Rocket League", "Fall Guys", "Roblox", "Los Sims", "Cyberpunk 2077", "Baldur's Gate 3", "Hades", "Stardew Valley", "Portal", "Half-Life", "Skyrim", "Fallout", "Metal Gear Solid", "Final Fantasy", "Kingdom Hearts", "Uncharted", "Guitar Hero", "Just Dance", "Flappy Bird", "Doom", "Gears of War", "Death Stranding", "Balatro", "Astro Bot", "Black Myth: Wukong", "Clair Obscur: Expedition 33", "Subway Surfers", "GoldenEye 007", "Genshin Impact", "Apex Legends", "Terraria", "Undertale", "Cuphead", "Sekiro", "Bloodborne", "Ghost of Tsushima", "Assassin's Creed", "Need for Speed", "Plants vs. Zombies", "Five Nights at Freddy's", "It Takes Two", "Mario Party", "Tekken", "The Witcher 3", "Persona 5", "Monster Hunter", "Helldivers 2", "Ōkami", "Shadow of the Colossus", "Ico", "Chrono Trigger", "EarthBound", "Disco Elysium", "Outer Wilds", "Inside", "Limbo", "Braid", "Journey", "Katamari Damacy", "Psychonauts", "Spec Ops: The Line", "Alan Wake", "Control", "Prey", "Dishonored", "Deus Ex", "System Shock", "StarCraft", "Age of Empires", "Diablo", "Hotline Miami", "Dead Cells", "Slay the Spire", "Factorio", "Papers, Please", "Return of the Obra Dinn", "Kingdom Come: Deliverance", "NieR: Automata", "Yakuza", "Sea of Thieves", "Lies of P", "Banjo-Kazooie"]},
+{id:'personajes', name:'Personajes de videojuegos', emoji:'👾', color:'#db2777', words:["Mario", "Luigi", "Bowser", "Princesa Peach", "Yoshi", "Donkey Kong", "Link", "Ganondorf", "Pikachu", "Kirby", "Sonic", "Tails", "Master Chief", "Kratos", "Lara Croft", "Nathan Drake", "Ellie", "Joel", "Arthur Morgan", "CJ", "Geralt de Rivia", "Solid Snake", "Cloud Strife", "Sephiroth", "Steve de Minecraft", "Creeper", "Pac-Man", "Crash Bandicoot", "Ryu", "Chun-Li", "Sub-Zero", "Scorpion", "Leon S. Kennedy", "Nemesis", "Samus", "Fox McCloud", "Mega Man", "Spyro", "Ezio Auditore", "Agente 47", "Doomguy", "GLaDOS", "Wario", "Captain Falcon", "Pyramid Head", "Shadow the Hedgehog", "Tom Nook", "Isabelle", "Jinx", "Aloy", "Dante", "Sackboy", "Rayman", "Mewtwo", "Charizard", "Toad", "Waluigi", "Bowser Jr.", "Rosalina", "Diddy Kong", "King K. Rool", "Ness", "Sans", "Jill Valentine", "Albert Wesker", "Ada Wong", "Tifa", "Aerith", "Sora", "Ratchet y Clank", "Freddy Fazbear", "Marcus Fenix", "Gordon Freeman", "Big Boss", "Kazuya", "Tracer", "Kefka", "Vivi", "Crono", "Revolver Ocelot", "Psycho Mantis", "Bayonetta", "Shulk", "Lucina", "Meta Knight", "King Dedede", "Ridley", "Olimar", "Captain Toad", "Funky Kong", "K.K. Slider", "Zagreus", "Hornet", "Madeline", "Isaac (The Binding of Isaac)", "Shovel Knight", "Vault Boy", "Clementine", "2B", "Kazuma Kiryu", "Joker de Persona 5", "Heavy de TF2", "Handsome Jack", "Big Daddy", "Comandante Shepard", "Zero de Mega Man X", "Simon Belmont", "Alucard", "Banjo"]},
+{id:'peliculas', name:'Películas', emoji:'🎬', color:'#dc2626', words:["Titanic", "Avatar", "Shrek", "Toy Story", "Coco", "Buscando a Nemo", "El Rey León", "Frozen", "Harry Potter", "El Señor de los Anillos", "Star Wars", "Jurassic Park", "Volver al Futuro", "Matrix", "Avengers", "Spider-Man", "Batman", "Joker", "Barbie", "Oppenheimer", "Rápidos y Furiosos", "Piratas del Caribe", "Indiana Jones", "Tiburón", "E.T.", "Rocky", "Terminator", "Alien", "Interestelar", "El Origen", "Mi Pobre Angelito", "Grease", "Intensamente", "Up", "Ratatouille", "Mi Villano Favorito", "Kung Fu Panda", "Cars", "Monsters Inc.", "Los Increíbles", "Madagascar", "La Era de Hielo", "Dune", "Gladiador", "Forrest Gump", "El Padrino", "Nosotros los Nobles", "Coraline", "El Viaje de Chihiro", "Super Mario Bros. La Película", "Wicked", "Mamma Mia", "El Exorcista", "Scream", "Pinocho de Guillermo del Toro", "Los Cazafantasmas", "Karate Kid", "Top Gun", "Misión Imposible", "John Wick", "Rambo", "Duro de Matar", "Hércules", "Aladdín", "La Sirenita", "La Bella y la Bestia", "Mulán", "Tarzán", "Moana", "Encanto", "Zootopia", "Enredados", "Wall-E", "El Grinch", "Mi Vecino Totoro", "Godzilla", "King Kong", "Transformers", "Deadpool", "Guardianes de la Galaxia", "Iron Man", "Superman", "Pulp Fiction", "Kill Bill", "El Club de la Pelea", "Seven", "El Silencio de los Inocentes", "Taxi Driver", "La Naranja Mecánica", "El Resplandor", "2001: Odisea del Espacio", "Blade Runner", "Amélie", "El Laberinto del Fauno", "Amores Perros", "Roma", "Parásitos", "Todo en Todas Partes al Mismo Tiempo", "Whiplash", "La La Land", "El Gran Lebowski", "Fargo", "Psicosis", "Ciudadano Kane", "Casablanca", "Tiempos Modernos", "Memento", "Donnie Darko", "Trainspotting", "Réquiem por un Sueño", "El Show de Truman", "Her"]},
+{id:'series', name:'Series', emoji:'📺', color:'#2563eb', words:["Los Simpson", "Bob Esponja", "Friends", "Breaking Bad", "Stranger Things", "Game of Thrones", "The Office", "La Casa de Papel", "El Chavo del 8", "El Chapulín Colorado", "La Rosa de Guadalupe", "Hora de Aventura", "Phineas y Ferb", "Rick y Morty", "Padre de Familia", "South Park", "Los Padrinos Mágicos", "Scooby-Doo", "The Walking Dead", "Merlina", "El Juego del Calamar", "The Mandalorian", "Arcane", "Malcolm", "Dr. House", "Black Mirror", "The Boys", "Better Call Saul", "Narcos", "Club de Cuervos", "Avatar: La Leyenda de Aang", "Gravity Falls", "Los Thundercats", "Dora la Exploradora", "Los Picapiedra", "Pinky y Cerebro", "Las Chicas Superpoderosas", "El Laboratorio de Dexter", "Coraje el Perro Cobarde", "Johnny Bravo", "Ben 10", "Kim Possible", "Hannah Montana", "iCarly", "Drake & Josh", "Rebelde", "Vecinos", "La Familia P. Luche", "María la del Barrio", "Peppa Pig", "Bluey", "Steven Universe", "Los Pitufos", "Plaza Sésamo", "The Last of Us", "Peaky Blinders", "Dark", "Lost", "Prison Break", "How I Met Your Mother", "The Big Bang Theory", "Two and a Half Men", "Grey's Anatomy", "Sherlock", "The Crown", "Euphoria", "Severance", "The Bear", "Futurama", "Los Supersónicos", "Dexter", "Bridgerton", "Cobra Kai", "Bob's Burgers", "Shameless", "The Wire", "Los Soprano", "Mad Men", "Twin Peaks", "Fleabag", "Atlanta", "True Detective", "Mr. Robot", "Arrested Development", "Community", "Parks and Recreation", "Seinfeld", "Frasier", "Brooklyn 99", "Ted Lasso", "Shōgun", "House of the Dragon", "Westworld", "Chernobyl", "Band of Brothers", "La Dimensión Desconocida", "Los Muppets", "Aquí no hay quien viva", "Cómo dice el dicho", "Hogar dulce hogar", "Yo soy Betty, la fea", "El Príncipe del Rap", "Los Expedientes Secretos X"]},
+{id:'anime', name:'Anime', emoji:'🍥', color:'#e11d48', words:["Dragon Ball", "Naruto", "One Piece", "Los Caballeros del Zodiaco", "Attack on Titan", "Death Note", "Demon Slayer", "Jujutsu Kaisen", "Chainsaw Man", "Spy x Family", "Sailor Moon", "Doraemon", "Shin-chan", "Hunter x Hunter", "Bleach", "Fullmetal Alchemist", "My Hero Academia", "Haikyuu", "Evangelion", "Super Campeones", "Pokémon", "One Punch Man", "Tokyo Ghoul", "Sword Art Online", "Mob Psycho 100", "Cowboy Bebop", "Akira", "Inuyasha", "Digimon", "Yu-Gi-Oh!", "Frieren", "Solo Leveling", "Dandadan", "Blue Lock", "Samurái X", "Slam Dunk", "Hamtaro", "Goku", "Vegeta", "Gohan", "Piccolo", "Freezer", "Cell", "Majin Buu", "Bulma", "Krilin", "Naruto Uzumaki", "Sasuke", "Kakashi", "Itachi", "Luffy", "Zoro", "Sanji", "Nami", "Light Yagami", "L", "Ryuk", "Eren Jaeger", "Levi", "Mikasa", "Tanjiro", "Nezuko", "Gojo", "Sukuna", "Denji", "Pochita", "Anya", "Seiya", "Saitama", "Ash Ketchum", "Oliver Atom", "Kurama", "Steins;Gate", "Code Geass", "Monster", "Berserk", "Vinland Saga", "Made in Abyss", "Serial Experiments Lain", "Ghost in the Shell", "Perfect Blue", "Trigun", "Hellsing", "JoJo's Bizarre Adventure", "Gintama", "Fairy Tail", "Black Clover", "Dr. Stone", "Mushishi", "Clannad", "Your Lie in April", "Violet Evergarden", "Toradora!", "K-On!", "Kaguya-sama", "Bocchi the Rock!", "Oshi no Ko", "Cyberpunk: Edgerunners", "Dio Brando", "Griffith", "Guts", "Lelouch", "Edward Elric", "Spike Spiegel", "Killua", "Hisoka", "Rengoku", "Zenitsu", "All Might", "Deku"]},
+{id:'animales', name:'Animales', emoji:'🐾', color:'#0d9488', words:["Perro", "Gato", "Elefante", "Jirafa", "León", "Tigre", "Cocodrilo", "Pingüino", "Canguro", "Koala", "Panda", "Mono", "Gorila", "Delfín", "Tiburón", "Ballena", "Pulpo", "Medusa", "Tortuga", "Serpiente", "Rana", "Ajolote", "Águila", "Búho", "Loro", "Flamenco", "Avestruz", "Gallina", "Vaca", "Cerdo", "Caballo", "Burro", "Borrego", "Cabra", "Conejo", "Ardilla", "Murciélago", "Zorrillo", "Mapache", "Oso polar", "Camello", "Rinoceronte", "Hipopótamo", "Cebra", "Hámster", "Abeja", "Mariposa", "Araña", "Cucaracha", "Hormiga", "Caracol", "Cangrejo", "Jaguar", "Tlacuache", "Pelícano", "Colibrí", "Lobo", "Zorro", "Venado", "Foca", "Morsa", "Nutria", "Castor", "Puercoespín", "Erizo", "Armadillo", "Perezoso", "Camaleón", "Iguana", "Pavo real", "Pato", "Cisne", "Tucán", "Estrella de mar", "Caballito de mar", "Mantarraya", "Escorpión", "Chita", "Ornitorrinco", "Pangolín", "Okapi", "Narval", "Tapir", "Capibara", "Quokka", "Wombat", "Demonio de Tasmania", "Manatí", "Tardígrado", "Pez globo", "Pez espada", "Anguila", "Calamar gigante", "Cachalote", "Orca", "Lémur", "Suricata", "Hiena", "Ñu", "Yak", "Llama", "Alpaca", "Coyote", "Quetzal", "Cacatúa", "Albatros", "Mantis religiosa", "Luciérnaga", "Libélula", "Cigarra", "Vaquita marina", "Monstruo de Gila", "Dragón de Komodo"]},
+{id:'famosos', name:'Famosos', emoji:'⭐', color:'#be185d', words:["Bad Bunny", "Shakira", "Taylor Swift", "Luis Miguel", "Peso Pluma", "Karol G", "Messi", "Cristiano Ronaldo", "Checo Pérez", "Canelo Álvarez", "Guillermo del Toro", "Salma Hayek", "Eugenio Derbez", "Gael García", "Diego Luna", "Selena Gomez", "Beyoncé", "Michael Jackson", "Elvis Presley", "Freddie Mercury", "Albert Einstein", "Elon Musk", "Mark Zuckerberg", "Bill Gates", "Steve Jobs", "MrBeast", "Luisito Comunica", "Juan Gabriel", "Vicente Fernández", "Chabelo", "Thalía", "Gloria Trevi", "La Roca", "Keanu Reeves", "Leonardo DiCaprio", "Tom Cruise", "Brad Pitt", "Zendaya", "Pedro Pascal", "Ryan Gosling", "Hideo Kojima", "Shigeru Miyamoto", "Snoop Dogg", "Lady Gaga", "Rihanna", "Ariana Grande", "Julio César Chávez", "Memo Ochoa", "Natanael Cano", "Junior H", "Cantinflas", "Pedro Infante", "Frida Kahlo", "Sofía Vergara", "Eiza González", "Yalitza Aparicio", "Alfonso Cuarón", "Luis Fonsi", "Daddy Yankee", "J Balvin", "Ricky Martin", "Jennifer Lopez", "Kim Kardashian", "Eminem", "Billie Eilish", "Dua Lipa", "Harry Styles", "Ed Sheeran", "Neymar", "Kylian Mbappé", "Michael Jordan", "LeBron James", "Usain Bolt", "Will Smith", "Johnny Depp", "Nikola Tesla", "Marie Curie", "Stephen Hawking", "Isaac Newton", "Leonardo da Vinci", "Pablo Picasso", "Salvador Dalí", "Vincent van Gogh", "Diego Rivera", "Octavio Paz", "Gabriel García Márquez", "Sor Juana Inés de la Cruz", "Benito Juárez", "Pancho Villa", "Emiliano Zapata", "Napoleón", "Cleopatra", "Mozart", "Beethoven", "Charles Chaplin", "Marilyn Monroe", "Bob Marley", "Kurt Cobain", "Quentin Tarantino", "Christopher Nolan", "Hayao Miyazaki", "Satoru Iwata", "Kevin Mitnick", "Linus Torvalds", "Alan Turing", "Ada Lovelace"]},
+{id:'comida', name:'Comida', emoji:'🍔', color:'#f59e0b', words:["Pizza", "Hamburguesa", "Sushi", "Hot dog", "Ramen", "Lasaña", "Espagueti", "Enchiladas", "Mole", "Burrito", "Quesadilla", "Gringa", "Nachos", "Palomitas", "Helado", "Pastel de chocolate", "Hot cakes", "Waffles", "Donas", "Croissant", "Churros", "Flan", "Gelatina", "Ensalada", "Caldo de pollo", "Huevos rancheros", "Cereal", "Sándwich", "Pan dulce", "Papas a la francesa", "Alitas", "Costillas BBQ", "Ceviche", "Coctel de camarón", "Aguachile", "Paella", "Brownie", "Algodón de azúcar", "Manzana con chamoy", "Mangonada", "Maruchan", "Sandía", "Piña", "Aguacate", "Café de olla", "Chocolate caliente", "Tostadas", "Carne asada", "Bolillo", "Pozole", "Tamales", "Chilaquiles", "Tacos al pastor", "Elote", "Esquites", "Tortas ahogadas", "Gorditas", "Sopes", "Flautas", "Tlayudas", "Birria", "Menudo", "Barbacoa", "Carnitas", "Concha", "Pan de muerto", "Rosca de Reyes", "Arroz con leche", "Pastel tres leches", "Pay de queso", "Gansito", "Jaibas rellenas", "Torta de la barda", "Huitlacoche", "Escamoles", "Chapulines", "Chiles en nogada", "Cochinita pibil", "Pan de cazón", "Papadzules", "Zacahuil", "Enfrijoladas", "Molletes", "Tacos de canasta", "Tacos de suadero", "Machaca", "Cabrito", "Pozol", "Tejuino", "Tepache", "Bibimbap", "Pad thai", "Falafel", "Hummus", "Kimchi", "Shawarma", "Pierogi", "Goulash", "Risotto", "Tiramisú", "Crème brûlée", "Baklava", "Foie gras", "Caviar", "Ratatouille"]},
+{id:'paises', name:'Países', emoji:'🌎', color:'#0891b2', words:["México", "Estados Unidos", "Canadá", "Guatemala", "Honduras", "El Salvador", "Costa Rica", "Panamá", "Cuba", "República Dominicana", "Puerto Rico", "Jamaica", "Colombia", "Venezuela", "Ecuador", "Perú", "Bolivia", "Chile", "Argentina", "Uruguay", "Paraguay", "Brasil", "España", "Portugal", "Francia", "Italia", "Alemania", "Reino Unido", "Irlanda", "Países Bajos", "Bélgica", "Suiza", "Austria", "Grecia", "Suecia", "Noruega", "Finlandia", "Dinamarca", "Islandia", "Polonia", "Rusia", "Ucrania", "Turquía", "Croacia", "Egipto", "Marruecos", "Nigeria", "Sudáfrica", "Kenia", "Etiopía", "Madagascar", "Arabia Saudita", "Israel", "Irán", "India", "Pakistán", "China", "Japón", "Corea del Sur", "Corea del Norte", "Tailandia", "Vietnam", "Filipinas", "Indonesia", "Australia", "Nueva Zelanda", "Mongolia", "Catar", "Emiratos Árabes Unidos", "Singapur", "Nepal", "Haití", "Escocia", "Bahamas", "Bután", "Liechtenstein", "Andorra", "Mónaco", "San Marino", "Luxemburgo", "Malta", "Kazajistán", "Uzbekistán", "Azerbaiyán", "Georgia", "Armenia", "Moldavia", "Bielorrusia", "Estonia", "Letonia", "Lituania", "Eslovenia", "Eslovaquia", "Montenegro", "Albania", "Kirguistán", "Tayikistán", "Turkmenistán", "Burkina Faso", "Yibuti", "Eritrea", "Malaui", "Botsuana", "Namibia", "Mauricio", "Seychelles", "Fiyi", "Tuvalu", "Vanuatu", "Brunéi", "Sri Lanka", "Bangladés", "Surinam", "Guyana", "Trinidad y Tobago"]},
+{id:'lugares', name:'Lugares del mundo', emoji:'🗺️', color:'#65a30d', words:["Torre Eiffel", "Estatua de la Libertad", "Gran Muralla China", "Pirámides de Egipto", "Machu Picchu", "Coliseo Romano", "Torre de Pisa", "Big Ben", "Cristo Redentor", "Taj Mahal", "Chichén Itzá", "Teotihuacán", "Monte Everest", "Río Amazonas", "Río Nilo", "Desierto del Sahara", "Polo Norte", "Antártida", "Gran Cañón", "Cataratas del Niágara", "Las Vegas", "Nueva York", "Times Square", "Hollywood", "Disneylandia", "París", "Londres", "Roma", "Tokio", "Kioto", "Monte Fuji", "Venecia", "Barcelona", "Sagrada Familia", "Madrid", "Dubái", "Burj Khalifa", "Ópera de Sídney", "Hawái", "Cancún", "Acapulco", "Los Cabos", "Oaxaca", "Guadalajara", "Monterrey", "Ciudad de México", "Tampico", "Barrancas del Cobre", "Popocatépetl", "Isla de Pascua", "Islas Galápagos", "Himalaya", "Los Alpes", "Mar Muerto", "Océano Pacífico", "Triángulo de las Bermudas", "Stonehenge", "Petra", "Angkor Wat", "Acrópolis de Atenas", "Kremlin", "El Vaticano", "Islas Maldivas", "Bora Bora", "Gran Barrera de Coral", "Salar de Uyuni", "Cataratas de Iguazú", "Santorini", "Amsterdam", "Río de Janeiro", "Buenos Aires", "Área 51", "Sierra Madre Oriental", "Golfo de México", "Capadocia", "Chernóbil", "Pompeya", "La Alhambra", "Castillo de Neuschwanstein", "Mont Saint-Michel", "Pabellón Dorado de Kioto", "Fushimi Inari", "Ciudad Prohibida", "Santa Sofía", "Valle de los Reyes", "Abu Simbel", "Monte Rushmore", "Puente Golden Gate", "Alcatraz", "Yellowstone", "Valle de la Muerte", "Fosa de las Marianas", "Lago Titicaca", "Patagonia", "Tierra del Fuego", "Cenotes de Yucatán", "Real de Catorce", "Hierve el Agua", "Palenque", "Tulum", "Holbox", "Bacalar", "Sótano de las Golondrinas", "Cascada de Tamul", "Xilitla", "Reserva El Cielo", "Kilimanjaro", "Uluru", "Fiordos de Noruega"]},
+{id:'hp', name:'Harry Potter', emoji:'⚡', color:'#991b1b', words:["Harry Potter", "Hermione Granger", "Ron Weasley", "Albus Dumbledore", "Severus Snape", "Lord Voldemort", "Draco Malfoy", "Rubeus Hagrid", "Minerva McGonagall", "Sirius Black", "Remus Lupin", "Bellatrix Lestrange", "Dobby", "Neville Longbottom", "Luna Lovegood", "Ginny Weasley", "Fred y George Weasley", "Dolores Umbridge", "Gilderoy Lockhart", "Cedric Diggory", "Lucius Malfoy", "Peter Pettigrew", "Argus Filch", "Hedwig", "Nagini", "Kreacher", "Molly Weasley", "Dudley Dursley", "Ojoloco Moody", "Tonks", "Horace Slughorn", "Sybill Trelawney", "Profesor Quirrell", "Myrtle la Llorona", "Grindelwald", "Newt Scamander", "Expelliarmus", "Avada Kedavra", "Expecto Patronum", "Wingardium Leviosa", "Lumos", "Alohomora", "Accio", "Crucio", "Imperio", "Obliviate", "Riddikulus", "Petrificus Totalus", "Sectumsempra", "Desmaius", "Hipogrifo", "Dementor", "Fénix", "Basilisco", "Dragón", "Elfo doméstico", "Centauro", "Hombre lobo", "Acromántula", "Thestral", "Troll", "Escarbato", "Fluffy", "Mandrágora", "Sauce Boxeador", "Boggart", "Varita de saúco", "Capa de invisibilidad", "Piedra filosofal", "Horrocrux", "Snitch dorada", "Nimbus 2000", "Sombrero Seleccionador", "Mapa del Merodeador", "Giratiempo", "Pensadero", "Diario de Tom Riddle", "Espada de Gryffindor", "Howler", "Hogwarts", "Callejón Diagon", "Andén 9¾", "Hogsmeade", "Azkaban", "Gringotts", "La Madriguera", "Bosque Prohibido", "Cámara de los Secretos", "Gran Comedor", "Expreso de Hogwarts", "Ministerio de Magia", "Quidditch", "Gryffindor", "Slytherin", "Ravenclaw", "Hufflepuff", "Grajeas de todos los sabores", "Ranas de chocolate", "Cerveza de mantequilla", "Poción multijugos", "Felix Felicis", "Muggle", "Mortífagos", "Orden del Fénix", "Marca Tenebrosa", "Torneo de los Tres Magos", "Patronus", "Sangre sucia", "Polvos Flu", "Kingsley Shacklebolt", "Aberforth Dumbledore", "Bathilda Bagshot", "Rita Skeeter", "Viktor Krum", "Fleur Delacour", "Madame Maxime", "Igor Karkaroff", "Barty Crouch Jr.", "Cornelius Fudge", "Mundungus Fletcher", "Griphook", "Ollivander", "Peeves", "Nick Casi Decapitado", "Barón Sanguinario", "Crookshanks", "Scabbers", "Buckbeak", "Aragog", "Fawkes", "Grawp", "Winky", "Levicorpus", "Muffliato", "Morsmordre", "Legeremancia", "Oclumancia", "Animago", "Metamorfomago", "Pársel", "Espejo de Oesed", "Sala de los Menesteres", "Traslador", "Recordadora", "Chivatoscopio", "Desiluminador", "Cabeza de Puerco", "Las Tres Escobas", "Grimmauld Place 12", "Valle de Godric", "Nurmengard"]},
+{id:'simpsons', name:'Los Simpson', emoji:'🍩', color:'#eab308', words:["Homero", "Marge", "Bart", "Lisa", "Maggie", "Abuelo Simpson", "Ned Flanders", "Señor Burns", "Smithers", "Milhouse", "Moe", "Barney", "Apu", "Krusty el Payaso", "Bob Patiño", "Jefe Gorgory", "Ralph Gorgory", "Nelson", "Martin", "Director Skinner", "Edna Krabappel", "Willie el escocés", "Otto", "Lenny", "Carl", "Patty y Selma", "Hans Topo", "Sujeto de las historietas", "Profesor Frink", "Dr. Hibbert", "Dr. Nick", "Kang y Kodos", "Tomy y Daly", "Ayudante de Santa", "Bola de Nieve", "Troy McClure", "Lionel Hutz", "Gil", "Cletus", "Señor Quitanieves", "Cerveza Duff", "Taberna de Moe", "Kwik-E-Mart", "Planta nuclear", "Springfield", "La dona de Homero", "¡D'oh!", "¡Ay, caramba!", "Multiplícate por cero", "Hombre Abejorro", "Radioactivo Man", "Reverendo Alegría", "Doris la cocinera", "Jimbo", "Kearney", "Gordo Tony", "Luann Van Houten", "Kirk Van Houten", "La casita del horror", "El monorriel", "El gag del sillón", "Poochie", "Frank Grimes", "Jebediah Springfield", "Escuela Primaria de Springfield", "Superintendente Chalmers", "Alcalde Diamante", "Sideshow Mel", "Agnes Skinner", "Rod y Todd Flanders", "Mona Simpson", "Herb Powell", "Disco Stu", "Lurleen Lumpkin", "Hank Scorpio", "Lyle Lanley", "Encías Sangrantes Murphy", "Kent Brockman", "Arnie Pye", "Drederick Tatum", "McBain", "Lou y Eddie", "Capitán McCallister", "Artie Ziff", "Manjula", "Uter", "Sherri y Terri", "Janey", "Wendell", "El adolescente de voz chillona", "Jasper", "Sr. Chispa", "Hamburguesas al vapor", "Brandine", "Cookie Kwan", "Duffman", "Dr. Marvin Monroe", "Larry Burns"]},
+{id:'marcas', name:'Marcas', emoji:'🏷️', color:'#475569', words:["Coca-Cola", "Pepsi", "McDonald's", "Burger King", "KFC", "Starbucks", "Oxxo", "Bimbo", "Sabritas", "Doritos", "Takis", "Nike", "Adidas", "Puma", "Apple", "Samsung", "Google", "Microsoft", "Amazon", "Netflix", "Disney", "Nintendo", "PlayStation", "Xbox", "Tesla", "Toyota", "Volkswagen", "Ferrari", "Lamborghini", "BMW", "Mercedes-Benz", "Ford", "Nissan", "Lego", "Hot Wheels", "Gucci", "Louis Vuitton", "Zara", "Walmart", "Costco", "Mercado Libre", "Uber", "Didi", "Spotify", "YouTube", "TikTok", "WhatsApp", "Instagram", "Facebook", "Red Bull", "Monster", "Corona", "Tecate", "Jarritos", "Nutella", "Kellogg's", "Marinela", "Colgate", "Vick VapoRub", "Bonafont", "Pemex", "Telcel", "Liverpool", "Elektra", "Coppel", "Tupperware", "Post-it", "Crocs", "Converse", "Vans", "Rolex", "Domino's", "Little Caesars", "Subway", "Kinder", "M&M's", "Oreo", "Chupa Chups", "Bic", "Victoria's Secret", "Patagonia", "The North Face", "Supreme", "Balenciaga", "Hermès", "Prada", "Versace", "Dior", "Chanel", "Off-White", "New Balance", "Under Armour", "Lululemon", "Levi's", "Ray-Ban", "Oakley", "Casio", "Logitech", "Razer", "Corsair", "Bose", "JBL", "Dyson", "Raspberry Pi", "Nvidia", "AMD", "Intel", "Cisco", "Huawei", "Xiaomi", "Nokia", "Motorola", "BlackBerry", "Lacoste", "Tommy Hilfiger", "Carl's Jr.", "Wendy's", "Taco Bell", "Dr Pepper", "Squirt", "Sidral Mundet", "Peñafiel", "Topo Chico", "Herdez", "La Costeña", "Salsa Valentina", "Tajín", "Pelón Pelo Rico", "Duvalín", "Mazapán de la Rosa", "Gamesa", "Ricolino", "Jumex", "Lala"]},
+{id:'musica', name:'Música', emoji:'🎵', color:'#0ea5e9', words:["Despacito", "Macarena", "La Bamba", "Bohemian Rhapsody", "Thriller", "Billie Jean", "Gangnam Style", "Shape of You", "Bailando", "Gasolina", "La Cucaracha", "Cielito Lindo", "El Rey", "Amor Eterno", "Querida", "Ella Baila Sola", "Tití Me Preguntó", "Hips Don't Lie", "Waka Waka", "Livin' la Vida Loca", "Smells Like Teen Spirit", "Hotel California", "Stairway to Heaven", "Sweet Child O' Mine", "Imagine", "Yesterday", "We Will Rock You", "Highway to Hell", "Nothing Else Matters", "Wonderwall", "Rolling in the Deep", "Bad Romance", "Blinding Lights", "Uptown Funk", "Baby Shark", "Las Mañanitas", "Feliz Navidad", "Cumbia sobre el Río", "Tusa", "Provenza", "Danza Kuduro", "Rayando el Sol", "Labios Compartidos", "Oye Mi Amor", "En el Muelle de San Blas", "Persiana Americana", "De Música Ligera", "Lamento Boliviano", "Eres", "La Chona", "Payaso de Rodeo", "Maná", "Soda Stereo", "Café Tacvba", "Caifanes", "Molotov", "Zoé", "Los Tigres del Norte", "Los Bukis", "Grupo Firme", "Banda MS", "Los Ángeles Azules", "Selena", "Celso Piña", "The Beatles", "Queen", "Nirvana", "Metallica", "Guns N' Roses", "AC/DC", "Linkin Park", "Coldplay", "Daft Punk", "BTS", "BLACKPINK", "Twenty One Pilots", "Arctic Monkeys", "Gorillaz", "Radiohead", "Reggaetón", "Mariachi", "Corridos tumbados", "Cumbia", "Rock en español", "K-pop", "Kraftwerk", "Pink Floyd", "Led Zeppelin", "The Velvet Underground", "Joy Division", "Björk", "Portishead", "Aphex Twin", "Los Panchos", "Agustín Lara", "Chavela Vargas", "Rockdrigo González", "El Tri", "Botellita de Jerez", "Natalia Lafourcade", "Mon Laferte", "Porter", "Enjambre", "Silvana Estrada", "Clair de Lune", "Para Elisa", "Las Cuatro Estaciones", "El Danubio Azul", "Marcha Turca", "Huapango de Moncayo", "Tema de Tetris", "Megalovania", "Song of Storms", "Vaporwave", "Synthwave", "Vals", "Tango", "Bossa nova"]},
+{id:'mix', name:'Mix de todo', emoji:'🎲', color:'#9333ea', words:null}
+];
+DECKS.find(d=>d.id==='mix').words=[...new Set(DECKS.filter(d=>d.words).flatMap(d=>d.words))];
+
+/* ================= UTILIDADES ================= */
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('yp_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+             set(k,v){try{localStorage.setItem('yp_'+k,JSON.stringify(v))}catch(e){}}};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+let duration=store.get('dur',60);
+let soundOn=store.get('snd',true);
+
+/* ================= SONIDO ================= */
+let ac=null;
+function audio(){
+  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(ac&&ac.state==='suspended')ac.resume();
+  return ac;
+}
+function tone(f,d,o={}){
+  if(!soundOn||!ac)return;
+  const {type='sine',vol=.25,at=0,to=null}=o;
+  const t=ac.currentTime+at, osc=ac.createOscillator(), g=ac.createGain();
+  osc.type=type; osc.frequency.setValueAtTime(f,t);
+  if(to)osc.frequency.exponentialRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  osc.connect(g).connect(ac.destination); osc.start(t); osc.stop(t+d+.03);
+}
+const SFX={
+  ok(){tone(784,.12,{type:'triangle',vol:.3});tone(1175,.25,{type:'triangle',vol:.3,at:.09});tone(1568,.3,{type:'sine',vol:.15,at:.16})},
+  pass(){tone(300,.3,{type:'sawtooth',vol:.12,to:120});tone(200,.3,{type:'square',vol:.05,to:90})},
+  tick(){tone(1500,.05,{type:'square',vol:.07})},
+  count(){tone(660,.16,{type:'triangle',vol:.3})},
+  go(){tone(1320,.35,{type:'triangle',vol:.3})},
+  end(){[523,659,784,1047].forEach((f,i)=>tone(f,.7,{type:'triangle',vol:.16,at:i*.07}));tone(262,.9,{type:'sawtooth',vol:.06})}
+};
+
+/* ================= VIBRACIÓN ================= */
+// Android: Vibration API. iPhone (iOS 18+): truco del switch nativo, que da un "tap" háptico.
+const hapticLabel=(()=>{const l=document.createElement('label');l.setAttribute('aria-hidden','true');
+  l.style.cssText='position:fixed;left:-200px;top:-200px;opacity:0;pointer-events:none';
+  const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);document.body.appendChild(l);return l})();
+function buzz(n=1){
+  if(navigator.vibrate){navigator.vibrate(n===1?70:[60,70,60]);return}
+  for(let k=0;k<n;k++)setTimeout(()=>{try{hapticLabel.click()}catch(e){}},k*120);
+}
+
+/* ================= PANTALLA ENCENDIDA ================= */
+let wl=null;
+async function wakeOn(){try{if('wakeLock'in navigator)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
+
+/* ================= SENSORES ================= */
+const sensor={has:false,nz:0,gx:0};
+let sensorsOn=false, stageRot=0;
+function onOri(e){
+  if(e.beta==null||e.gamma==null)return;
+  sensor.has=true;
+  const b=e.beta*Math.PI/180, g=e.gamma*Math.PI/180;
+  sensor.nz=Math.cos(b)*Math.cos(g);   // +1 pantalla al techo, -1 pantalla al piso, 0 vertical
+  sensor.gx=Math.cos(b)*Math.sin(g);   // hacia qué lado del teléfono apunta la gravedad
+  updateRotation();
+  tiltCheck();
+}
+function enableSensors(){
+  if(sensorsOn)return;
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      DeviceOrientationEvent.requestPermission().then(r=>{
+        if(r==='granted'&&!sensorsOn){sensorsOn=true;window.addEventListener('deviceorientation',onOri)}
+      }).catch(()=>{});
+    }else if('DeviceOrientationEvent'in window){
+      sensorsOn=true;window.addEventListener('deviceorientation',onOri);
+    }
+  }catch(e){}
+}
+// Si el iPhone tiene bloqueada la rotación, giramos el juego nosotros según cómo lo sostengas.
+function updateRotation(){
+  if(innerHeight<=innerWidth){if(stageRot!==0){stageRot=0;layoutStage()}return}
+  let r=stageRot;
+  if(sensor.gx>.55)r=-90; else if(sensor.gx<-.55)r=90;
+  if(r!==stageRot){stageRot=r;layoutStage()}
+}
+function layoutStage(){
+  const st=$('#stage'),W=innerWidth,H=innerHeight;
+  const rot=H>W?stageRot:0;
+  st.style.width=(rot?H:W)+'px'; st.style.height=(rot?W:H)+'px';
+  st.style.transform=`translate(-50%,-50%) rotate(${rot}deg)`;
+  if(game.state==='play')fitWord();
+}
+addEventListener('resize',()=>{updateRotation();layoutStage()});
+
+/* ================= JUEGO ================= */
+const game={state:'idle',deck:null,queue:[],idx:0,cur:null,results:[],endAt:0,armed:false,busy:false,raf:0,lastSec:null,t:0,ft:0};
+
+function view(id){document.querySelectorAll('#stage .view').forEach(v=>{if(v.id!=='vFlash')v.classList.toggle('on',v.id===id)})}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+
+function buildQueue(deck){
+  const key='used_'+deck.id, used=new Set(store.get(key,[]));
+  let pool=deck.words.filter(w=>!used.has(w));
+  if(pool.length<20){store.set(key,[]);pool=deck.words.slice()}
+  return shuffle(pool);
+}
+function saveUsed(){
+  const key='used_'+game.deck.id, used=new Set(store.get(key,[]));
+  game.results.forEach(r=>used.add(r.w)); store.set(key,[...used]);
+}
+
+function startRound(deck){
+  audio(); enableSensors();
+  game.deck=deck; game.queue=buildQueue(deck); game.idx=0; game.results=[]; game.cur=null; game.busy=false; game.state='prep';
+  const st=$('#stage'); st.style.setProperty('--deck',deck.color); st.classList.add('on');
+  show('none');
+  $('#prepEmoji').textContent=deck.emoji; $('#prepName').textContent=deck.name;
+  $('#vFlash').className='view';
+  view('vPrep'); layoutStage(); wakeOn();
+}
+function countdown(){
+  if(game.state!=='prep')return;
+  audio(); game.state='count'; view('vCount');
+  let n=3;
+  const step=()=>{
+    if(game.state!=='count')return;
+    if(n>0){$('#countNum').textContent=n;SFX.count();buzz(1);n--;game.t=setTimeout(step,850)}
+    else{SFX.go();play()}
+  };
+  step();
+}
+function play(){
+  game.state='play'; game.armed=false; game.busy=false; game.lastSec=null;
+  game.endAt=performance.now()+duration*1000;
+  $('#score').textContent='0 ✓';
+  view('vPlay'); showWord(); loop();
+}
+function showWord(){
+  if(game.idx>=game.queue.length)game.queue=game.queue.concat(shuffle(game.deck.words.slice()));
+  game.cur=game.queue[game.idx];
+  $('#word').textContent=game.cur; fitWord();
+}
+function fitWord(){
+  const el=$('#word'), box=el.parentElement;
+  let s=Math.min(box.clientHeight*.5,box.clientWidth*.2,220);
+  el.style.fontSize=s+'px';
+  while((el.scrollWidth>el.clientWidth+1||el.scrollHeight>box.clientHeight*.92)&&s>18){s-=3;el.style.fontSize=s+'px'}
+}
+function loop(){
+  if(game.state!=='play')return;
+  const left=game.endAt-performance.now(), sec=Math.max(0,Math.ceil(left/1000));
+  if(sec!==game.lastSec){
+    game.lastSec=sec; const t=$('#timer'); t.textContent=sec; t.classList.toggle('low',sec<=5);
+    if(sec<=5&&sec>0)SFX.tick();
+  }
+  if(left<=0){endRound();return}
+  game.raf=requestAnimationFrame(loop);
+}
+function tiltCheck(){
+  if(game.state!=='play')return;
+  const nz=sensor.nz;
+  if(!game.armed){if(!game.busy&&Math.abs(nz)<.35)game.armed=true;return}
+  if(nz<-.6)act(true); else if(nz>.6)act(false);
+}
+function act(ok){
+  if(game.state!=='play'||game.busy)return;
+  game.busy=true; game.armed=false;
+  game.results.push({w:game.cur,ok});
+  if(ok){SFX.ok();buzz(1)}else{SFX.pass();buzz(2)}
+  $('#score').textContent=game.results.filter(r=>r.ok).length+' ✓';
+  const f=$('#vFlash'); f.className='view on '+(ok?'okc':'psc');
+  $('#flashTxt').textContent=ok?'¡CORRECTO!':'PASO';
+  game.ft=setTimeout(()=>{
+    f.className='view'; game.busy=false;
+    if(game.state!=='play')return;
+    game.idx++; showWord();
+  },650);
+}
+function endRound(){
+  game.state='end'; cancelAnimationFrame(game.raf); clearTimeout(game.ft);
+  $('#vFlash').className='view';
+  if(!game.busy&&game.cur)game.results.push({w:game.cur,ok:null});
+  game.busy=false; saveUsed();
+  SFX.end(); buzz(2); view('vEnd');
+  game.t=setTimeout(showResults,1500);
+}
+function exitStage(){
+  game.state='idle'; clearTimeout(game.t); clearTimeout(game.ft); cancelAnimationFrame(game.raf);
+  $('#stage').classList.remove('on'); wakeOff();
+}
+function showResults(){
+  exitStage();
+  const r=game.results, ok=r.filter(x=>x.ok).length;
+  $('#resHead').style.background=game.deck.color;
+  $('#resDeck').textContent=game.deck.emoji+' '+game.deck.name;
+  $('#resScore').textContent=ok;
+  $('#resSub').textContent=(ok===1?'acierto':'aciertos')+' en '+duration+' segundos';
+  const ul=$('#resList'); ul.innerHTML='';
+  r.forEach(x=>{
+    const li=document.createElement('li'); li.className=x.ok?'ok':(x.ok===false?'no':'na');
+    const ic=document.createElement('span'); ic.className='ic'; ic.textContent=x.ok?'✓':(x.ok===false?'✗':'⏱');
+    const tx=document.createElement('span'); tx.className='tx'; tx.textContent=x.w;
+    li.append(ic,tx); ul.appendChild(li);
+  });
+  show('results'); scrollTo(0,0);
+}
+
+/* ================= UI ================= */
+function renderHome(){
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('sel',+b.dataset.s===duration));
+  $('#snd').textContent=soundOn?'🔊':'🔇';
+  const grid=$('#grid'); grid.innerHTML='';
+  DECKS.forEach(d=>{
+    const b=document.createElement('button'); b.className='cat'; b.style.background=d.color;
+    b.innerHTML='<span class="em"></span><span><div class="nm"></div><div class="ct"></div></span>';
+    b.querySelector('.em').textContent=d.emoji; b.querySelector('.nm').textContent=d.name;
+    b.querySelector('.ct').textContent=d.words.length+' palabras';
+    b.addEventListener('click',()=>startRound(d));
+    grid.appendChild(b);
+  });
+}
+$('#seg').addEventListener('click',e=>{const s=e.target.dataset&&e.target.dataset.s;if(!s)return;duration=+s;store.set('dur',duration);renderHome()});
+$('#snd').addEventListener('click',()=>{soundOn=!soundOn;store.set('snd',soundOn);audio();renderHome();if(soundOn)SFX.ok()});
+$('#vPrep').addEventListener('click',countdown);
+$('#tapL').addEventListener('pointerdown',e=>{e.preventDefault();act(true)});
+$('#tapR').addEventListener('pointerdown',e=>{e.preventDefault();act(false)});
+$('#quit').addEventListener('click',e=>{e.stopPropagation();exitStage();show('home')});
+$('#again').addEventListener('click',()=>startRound(game.deck));
+$('#back').addEventListener('click',()=>{show('home');scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(game.state!=='idle'||R||B))wakeOn()});
+
+/* ================= IMPOSTOR ================= */
+const imp={players:store.get('imp_players',[]),n:store.get('imp_n',1),hint:store.get('imp_hint',true),
+           talk:store.get('imp_talk',180),deck:store.get('imp_deck','videojuegos'),scores:store.get('imp_scores',{})};
+let R=null;
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function iv(id){document.querySelectorAll('#imp .iv').forEach(v=>{v.classList.toggle('on',v.id===id);if(v.id!==id)v.classList.remove('good','bad')})}
+function setTab(t){
+  if(!['g','i','b'].includes(t))t='g';
+  store.set('tab',t);
+  $('#gPanel').hidden=t!=='g'; $('#iPanel').hidden=t!=='i'; $('#bPanel').hidden=t!=='b';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));
+  $('#title').textContent={g:'¡Adivínalo!',i:'El Impostor',b:'La Bomba'}[t];
+  if(t==='i')renderImp();
+  if(t==='b')renderBomb();
+}
+function maxImp(){return Math.max(1,Math.min(3,Math.floor((imp.players.length-1)/2)))}
+function saveImp(){store.set('imp_players',imp.players);store.set('imp_n',imp.n);store.set('imp_hint',imp.hint);store.set('imp_talk',imp.talk);store.set('imp_deck',imp.deck);store.set('imp_scores',imp.scores)}
+function fillBoard(box){
+  box.innerHTML='';
+  const top=Math.max(0,...Object.values(imp.scores));
+  Object.entries(imp.scores).sort((a,b)=>b[1]-a[1]).forEach(([n,p])=>{
+    const row=el('div'); row.append(el('span',null,(top>0&&p===top?'👑 ':'')+n),el('span',null,p+' pts')); box.appendChild(row);
+  });
+}
+function renderImp(){
+  if(!DECKS.some(d=>d.id===imp.deck))imp.deck=DECKS[0].id;
+  imp.n=Math.min(imp.n,maxImp());
+  $('#pCount').textContent='('+imp.players.length+')';
+  const pl=$('#pList'); pl.innerHTML='';
+  imp.players.forEach((p,i)=>{const c=el('button','chip',p);c.type='button';c.appendChild(el('span','x','✕'));
+    c.onclick=()=>{imp.players.splice(i,1);saveImp();renderImp()};pl.appendChild(c)});
+  const is=$('#impSeg'); is.innerHTML='';
+  for(let k=1;k<=maxImp();k++){const b=el('button',k===imp.n?'sel':'',String(k));b.onclick=()=>{imp.n=k;saveImp();renderImp()};is.appendChild(b)}
+  document.querySelectorAll('#talkSeg button').forEach(b=>b.classList.toggle('sel',+b.dataset.t===imp.talk));
+  $('#optHint').checked=imp.hint;
+  const ic=$('#iCats'); ic.innerHTML='';
+  DECKS.forEach(d=>{const c=el('button','chip'+(d.id===imp.deck?' sel':''),d.emoji+' '+d.name);c.onclick=()=>{imp.deck=d.id;saveImp();renderImp()};ic.appendChild(c)});
+  const hasPts=Object.keys(imp.scores).length>0;
+  $('#iBoardWrap').hidden=!hasPts; if(hasPts)fillBoard($('#iBoard'));
+  const s=$('#iStart'), ok=imp.players.length>=3;
+  s.disabled=!ok; s.textContent=ok?'🕵️ Empezar':'Agrega al menos 3 jugadores';
+}
+$('#pForm').addEventListener('submit',e=>{
+  e.preventDefault(); const inp=$('#pName'), n=inp.value.trim().replace(/\s+/g,' ');
+  if(!n)return;
+  if(imp.players.some(p=>p.toLowerCase()===n.toLowerCase())){inp.select();return}
+  if(imp.players.length>=20)return;
+  imp.players.push(n); inp.value=''; saveImp(); renderImp(); inp.focus();
+});
+$('#talkSeg').addEventListener('click',e=>{const t=e.target.dataset&&e.target.dataset.t;if(t==null)return;imp.talk=+t;saveImp();renderImp()});
+$('#optHint').addEventListener('change',e=>{imp.hint=e.target.checked;saveImp()});
+$('#iReset').addEventListener('click',()=>{if(confirm('¿Reiniciar los puntos de todos?')){imp.scores={};saveImp();renderImp()}});
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
+
+function iStart(){
+  audio();
+  if(imp.players.length<3)return;
+  const deck=DECKS.find(d=>d.id===imp.deck)||DECKS[0];
+  const key='imp_used_'+deck.id; let used=new Set(store.get(key,[]));
+  let pool=deck.words.filter(w=>!used.has(w));
+  if(!pool.length){pool=deck.words.slice();used=new Set()}
+  const word=pool[Math.floor(Math.random()*pool.length)];
+  used.add(word); store.set(key,[...used]);
+  let cat=deck.name;
+  if(deck.id==='mix'){const src=DECKS.find(d=>d.id!=='mix'&&d.words.includes(word));if(src)cat=src.name}
+  const players=imp.players.slice();
+  const imps=new Set(shuffle(players.slice()).slice(0,Math.min(imp.n,maxImp())));
+  R={word,cat,players,imps,i:0,alive:players.slice(),caught:0,timer:0};
+  show('imp'); wakeOn(); passView();
+}
+function passView(){
+  $('#passNum').textContent='Jugador '+(R.i+1)+' de '+R.players.length;
+  $('#passName').textContent=R.players[R.i];
+  iv('ivPass');
+}
+function showRole(){
+  const p=R.players[R.i], bad=R.imps.has(p);
+  $('#roleBox').className='role '+(bad?'bad':'good');
+  $('#roleTop').textContent=bad?'🕵️':'Tu palabra es';
+  $('#roleWord').textContent=bad?'¡Eres el impostor!':R.word;
+  $('#roleSub').textContent=bad?(imp.hint?'Categoría: '+R.cat:'Finge que sabes la palabra 😏'):'Categoría: '+R.cat;
+  iv('ivShow'); buzz(1);
+}
+function hideRole(){
+  $('#roleWord').textContent='';
+  R.i++;
+  if(R.i<R.players.length)passView(); else talk();
+}
+function talk(){
+  const n=R.imps.size;
+  $('#impInfo').textContent=n===1?'Hay 1 impostor':'Hay '+n+' impostores';
+  $('#starter').textContent=R.alive[Math.floor(Math.random()*R.alive.length)];
+  iv('ivTalk'); SFX.go(); buzz(1);
+  clearInterval(R.timer);
+  const t=$('#talkTimer');
+  if(!imp.talk){t.hidden=true;return}
+  t.hidden=false; t.classList.remove('low');
+  const end=Date.now()+imp.talk*1000;
+  const tick=()=>{
+    const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+    t.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    t.classList.toggle('low',left<=10);
+    if(left<=10&&left>0)SFX.tick();
+    if(left<=0){clearInterval(R.timer);t.textContent='¡Tiempo!';SFX.end();buzz(2)}
+  };
+  tick(); R.timer=setInterval(tick,1000);
+}
+function vote(){
+  clearInterval(R.timer);
+  const left=R.imps.size-R.caught;
+  $('#voteInfo').textContent=R.caught?('Faltan '+left+(left===1?' impostor':' impostores')):'Toquen al más votado';
+  const g=$('#vGrid'); g.innerHTML='';
+  R.alive.forEach(p=>{const b=el('button',null,p);b.onclick=()=>voteOut(p);g.appendChild(b)});
+  iv('ivVote');
+}
+function voteOut(p){
+  R.alive=R.alive.filter(x=>x!==p);
+  const was=R.imps.has(p); if(was)R.caught++;
+  $('#outName').textContent=p+' era…'; $('#outRes').textContent=''; $('#outNote').textContent=''; $('#outBtns').innerHTML='';
+  iv('ivOut');
+  [0,.18,.36,.54,.72,.9].forEach((at,k)=>tone(180+k*40,.12,{type:'triangle',vol:.18,at}));
+  R.timer=setTimeout(()=>{
+    const v=$('#ivOut'); v.classList.add(was?'good':'bad');
+    $('#outRes').textContent=was?'¡El impostor! 🕵️':'Inocente 😬';
+    if(was){SFX.ok();buzz(1)}else{SFX.pass();buzz(2)}
+    const btns=$('#outBtns');
+    if(!was){
+      $('#outNote').textContent='Sacaron a un inocente…';
+      const b=el('button','btn','Ver resultado');b.onclick=()=>endImp('imp',false);btns.appendChild(b);
+    }else if(R.caught<R.imps.size){
+      $('#outNote').textContent='Pero todavía queda otro…';
+      const b=el('button','btn','Seguir votando');b.onclick=vote;btns.appendChild(b);
+    }else{
+      $('#outNote').textContent=R.imps.size>1?'Impostores: última oportunidad. ¿Adivinan la palabra?':'Impostor: última oportunidad. ¿Adivinas la palabra?';
+      const a=el('button','btn ghost','✅ La adivinó');a.onclick=()=>endImp('imp',true);
+      const b=el('button','btn','❌ No la adivinó');b.onclick=()=>endImp('civ',false);
+      btns.append(a,b);
+    }
+  },1300);
+}
+function endImp(winner,stolen){
+  clearTimeout(R.timer);
+  R.players.forEach(p=>{if(!(p in imp.scores))imp.scores[p]=0});
+  R.players.forEach(p=>{const bad=R.imps.has(p);if(winner==='civ'&&!bad)imp.scores[p]+=1;if(winner==='imp'&&bad)imp.scores[p]+=2});
+  saveImp();
+  const v=$('#ivEnd'); iv('ivEnd'); v.classList.add(winner==='civ'?'good':'bad');
+  const many=R.imps.size>1;
+  $('#endTitle').textContent=winner==='civ'?'¡Ganaron los civiles! 🎉':(stolen?(many?'¡Los impostores':'¡El impostor')+' adivinó la palabra!':(many?'¡Ganaron los impostores! 🕵️':'¡Ganó el impostor! 🕵️'));
+  if(stolen&&many)$('#endTitle').textContent='¡Los impostores adivinaron la palabra!';
+  $('#endWord').textContent=R.word;
+  $('#endImps').textContent=(many?'Impostores: ':'Impostor: ')+[...R.imps].join(', ');
+  fillBoard($('#endBoard'));
+  SFX.end(); buzz(2);
+}
+function leaveImp(){if(R){clearInterval(R.timer);clearTimeout(R.timer)}R=null;wakeOff();show('home');renderImp();scrollTo(0,0)}
+$('#iStart').addEventListener('click',iStart);
+$('#btnReveal').addEventListener('click',showRole);
+$('#btnHide').addEventListener('click',hideRole);
+$('#btnVote').addEventListener('click',vote);
+$('#btnAgain').addEventListener('click',iStart);
+$('#btnMenu').addEventListener('click',leaveImp);
+$('#iQuit').addEventListener('click',()=>{if(confirm('¿Salir de la ronda?'))leaveImp()});
+
+/* ================= LA BOMBA ================= */
+const SILABAS=("MA ME MI MO PA PE PI PO CA CO CU TA TE TO LA LE LI LO SA SE SI SO RA RE RI RO DA DE DO NA NE NO BA BE BO GA GO FA FE VA VE VI "+
+ "TRA TRE TRI PLA PRE PRO BRA BRI CRA CRI CLA CLO FLO FRA FRU GRA GRI DRA CHA CHE CHI CHO LLA LLE LLO QUE QUI GUE GUI CE CI ZA ZO JA JE JO JU GE GI "+
+ "HA HE HI HO ÑA ÑO YA YO AN EN IN ON AR ER IR OR AL EL ES AS OS CIÓN MENTE ISTA ERO ADO IDO ITO ILLO ANTE ENTE ORA ADOR AJE EZA URA ÍSIMO ERÍA "+
+ "XI XA KI WA ÑU ZU PSI TL OBS ABS CC NS UI UA UE AU EU OI BLE BLO GLU FLU EXT TRANS SUB SUPER CUA GÜE GÜI TZ").split(' ');
+const FUSES={corta:[15,35],normal:[30,60],larga:[50,90]};
+const bomb={mode:store.get('b_mode','words'),deck:store.get('b_deck','mix'),fuse:store.get('b_fuse','normal'),scores:store.get('b_scores',{})};
+let B=null;
+function saveBomb(){store.set('b_mode',bomb.mode);store.set('b_deck',bomb.deck);store.set('b_fuse',bomb.fuse);store.set('b_scores',bomb.scores)}
+function fillBombBoard(box){
+  box.innerHTML='';
+  const top=Math.max(0,...Object.values(bomb.scores));
+  Object.entries(bomb.scores).sort((a,b)=>b[1]-a[1]).forEach(([n,p])=>{
+    const row=el('div'); row.append(el('span',null,(top>0&&p===top?'💀 ':'')+n),el('span',null,p+' 💥')); box.appendChild(row);
+  });
+}
+function renderBomb(){
+  if(!DECKS.some(d=>d.id===bomb.deck))bomb.deck='mix';
+  document.querySelectorAll('#bModeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.m===bomb.mode));
+  document.querySelectorAll('#bFuseSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.f===bomb.fuse));
+  $('#bDesc').textContent=bomb.mode==='words'
+    ?'Describe la palabra sin decirla. Cuando la adivinen, pásale el teléfono al siguiente.'
+    :'Di una palabra que lleve la sílaba y pásale el teléfono al siguiente.';
+  $('#bCatsWrap').hidden=bomb.mode!=='words';
+  const bc=$('#bCats'); bc.innerHTML='';
+  DECKS.forEach(d=>{const c=el('button','chip'+(d.id===bomb.deck?' sel':''),d.emoji+' '+d.name);c.onclick=()=>{bomb.deck=d.id;saveBomb();renderBomb()};bc.appendChild(c)});
+  const has=Object.keys(bomb.scores).length>0;
+  $('#bBoardWrap').hidden=!has; if(has)fillBombBoard($('#bBoard'));
+}
+$('#bModeSeg').addEventListener('click',e=>{const m=e.target.dataset&&e.target.dataset.m;if(!m)return;bomb.mode=m;saveBomb();renderBomb()});
+$('#bFuseSeg').addEventListener('click',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;bomb.fuse=f;saveBomb();renderBomb()});
+$('#bReset').addEventListener('click',()=>{if(confirm('¿Reiniciar el conteo de explosiones?')){bomb.scores={};saveBomb();renderBomb()}});
+
+function bv(id){document.querySelectorAll('#bomb .bv').forEach(v=>v.classList.toggle('on',v.id===id))}
+function fitInto(elm,box,max){
+  let s=Math.min(box.clientHeight*.55,box.clientWidth*.22,max);
+  elm.style.fontSize=s+'px';
+  while((elm.scrollWidth>elm.clientWidth+1||elm.scrollHeight>box.clientHeight*.95)&&s>18){s-=3;elm.style.fontSize=s+'px'}
+}
+function bStart(){
+  audio(); wakeOn();
+  const [a,b]=FUSES[bomb.fuse]||FUSES.normal, now=performance.now();
+  const words=bomb.mode==='words';
+  const deck=DECKS.find(d=>d.id===bomb.deck)||DECKS[0];
+  B={state:'play',words,deck,start:now,end:now+(a+Math.random()*(b-a))*1000,
+     queue:words?buildQueue(deck):shuffle(SILABAS.slice()),i:0,nextTick:now,tk:false,raf:0,shown:[]};
+  $('#bomb').style.background='';
+  $('#bSkip').hidden=!words;
+  $('#bNext').textContent=words?'✓ ¡Adivinaron, pásala!':'✓ ¡Listo, pásala!';
+  $('#bLabel').textContent=words?(deck.emoji+' Descríbela sin decirla'):'🔤 Di una palabra que lleve…';
+  show('bomb'); bv('bPlay'); bShow(); bLoop();
+}
+function bShow(){
+  if(B.i>=B.queue.length)B.queue=B.queue.concat(B.words?shuffle(B.deck.words.slice()):shuffle(SILABAS.slice()));
+  const w=B.queue[B.i], e=$('#bWord');
+  B.shown.push(w);
+  e.textContent=w; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
+  fitInto(e,e.parentElement,B.words?200:260);
+}
+function bNext(){if(!B||B.state!=='play')return;tone(520,.09,{type:'triangle',vol:.22,to:900});buzz(1);B.i++;bShow()}
+function bSkip(){if(!B||B.state!=='play')return;tone(330,.08,{type:'triangle',vol:.15,to:220});B.i++;bShow()}
+function bLoop(){
+  if(!B||B.state!=='play')return;
+  const now=performance.now();
+  if(now>=B.end){boom();return}
+  const frac=Math.min(1,(now-B.start)/(B.end-B.start));
+  const iv=Math.max(140,1000-860*frac);
+  if(now>=B.nextTick){B.tk=!B.tk;tone(B.tk?1250:950,.04,{type:'square',vol:.07+.06*frac});B.nextTick=now+iv}
+  $('#bEmoji').style.setProperty('--beat',iv+'ms');
+  const r=Math.round(18+70*frac*frac), g=Math.round(16+4*frac), bl=Math.round(28-8*frac);
+  $('#bomb').style.background=`rgb(${r},${g},${bl})`;
+  B.raf=requestAnimationFrame(bLoop);
+}
+function boomSound(){
+  if(!soundOn||!ac)return;
+  const len=Math.floor(ac.sampleRate*1.5), buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);
+  const src=ac.createBufferSource(); src.buffer=buf;
+  const f=ac.createBiquadFilter(); f.type='lowpass';
+  f.frequency.setValueAtTime(2500,ac.currentTime); f.frequency.exponentialRampToValueAtTime(100,ac.currentTime+1.3);
+  const g=ac.createGain(); g.gain.value=.9;
+  src.connect(f).connect(g).connect(ac.destination); src.start();
+  tone(90,1.1,{type:'sine',vol:.55,to:28});
+}
+function boom(){
+  B.state='boom'; cancelAnimationFrame(B.raf);
+  boomSound();
+  if(navigator.vibrate)navigator.vibrate([400,80,400]); else buzz(4);
+  if(B.words){
+    const used=new Set(store.get('used_'+B.deck.id,[])); B.shown.forEach(w=>used.add(w)); store.set('used_'+B.deck.id,[...used]);
+  }
+  $('#bLast').textContent=(B.words?'La palabra era: ':'La sílaba era: ')+B.queue[B.i];
+  const players=imp.players, who=$('#bWho'); who.innerHTML='';
+  $('#bWhoWrap').hidden=players.length<2; $('#bEndBoard').hidden=true;
+  players.forEach(p=>{const b=el('button',null,p);b.onclick=()=>{
+    bomb.scores[p]=(bomb.scores[p]||0)+1; saveBomb();
+    $('#bWhoWrap').hidden=true; const eb=$('#bEndBoard'); eb.hidden=false; fillBombBoard(eb);
+  };who.appendChild(b)});
+  bv('bBoom');
+}
+function leaveBomb(){if(B){B.state='off';cancelAnimationFrame(B.raf)}B=null;wakeOff();show('home');renderBomb();scrollTo(0,0)}
+$('#bStart').addEventListener('click',bStart);
+$('#bNext').addEventListener('click',bNext);
+$('#bSkip').addEventListener('click',bSkip);
+$('#bAgain').addEventListener('click',bStart);
+$('#bMenu').addEventListener('click',leaveBomb);
+$('#bQuit').addEventListener('click',()=>{if(!B||B.state!=='play'||confirm('¿Apagar la bomba?'))leaveBomb()});
+addEventListener('resize',()=>{if(B&&B.state==='play'){const e=$('#bWord');fitInto(e,e.parentElement,B.words?200:260)}});
+
+renderHome();
+setTab(store.get('tab','g'));
+</script>
+</body>
+</html>
