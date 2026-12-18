@@ -62,8 +62,9 @@ details ul{padding-left:18px;margin:8px 0}
 .topbar{position:absolute;top:4%;left:0;right:0;display:flex;justify-content:center;pointer-events:none}
 #timer{font-weight:900;font-size:min(10vmin,56px);background:rgba(0,0,0,.2);min-width:2.4em;padding:0 .3em;border-radius:999px;line-height:1.3}
 #timer.low{color:#fde047;animation:pulse .5s infinite}
-#score{position:absolute;right:5%;top:50%;transform:translateY(-50%);font-weight:900;font-size:min(5vmin,26px);opacity:.9}
-.wordbox{flex:1;width:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;padding-top:6%}
+#score{position:absolute;right:5%;top:4%;font-weight:900;font-size:min(6vmin,30px);line-height:min(13vmin,73px);opacity:.9;z-index:3;pointer-events:none}
+.wordbox{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;padding:19vmin 7% 11vmin}
+#stage.full{left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none}
 #word{width:100%;font-weight:900;line-height:1.02;text-shadow:0 5px 0 rgba(0,0,0,.18);overflow-wrap:normal;word-break:keep-all;hyphens:none}
 .hints{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:space-between;padding:0 6%;font-size:max(11px,2.6vmin);font-weight:800;opacity:.65;pointer-events:none}
 .tap{position:absolute;top:0;bottom:0;width:50%;z-index:2}
@@ -454,11 +455,15 @@ function updateRotation(){
 function layoutStage(){
   const st=$('#stage'),W=innerWidth,H=innerHeight;
   const rot=H>W?stageRot:0;
-  st.style.width=(rot?H:W)+'px'; st.style.height=(rot?W:H)+'px';
-  st.style.transform=`translate(-50%,-50%) rotate(${rot}deg)`;
+  if(!rot){st.classList.add('full');st.style.width=st.style.height=st.style.transform=''}
+  else{st.classList.remove('full');st.style.width=H+'px';st.style.height=W+'px';st.style.transform=`translate(-50%,-50%) rotate(${rot}deg)`}
   if(game.state==='play')fitWord();
 }
-addEventListener('resize',()=>{updateRotation();layoutStage()});
+// iOS cambia el tamaño de la pantalla un poco después de girar: volvemos a medir varias veces.
+function relayout(){updateRotation();layoutStage();[150,450,900].forEach(t=>setTimeout(()=>{layoutStage();if(typeof B!=='undefined'&&B&&B.state==='play'){const e=$('#bWord');fitInto(e,e.parentElement,B.words?200:260)}},t))}
+addEventListener('resize',relayout);
+addEventListener('orientationchange',relayout);
+if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
 
 /* ================= JUEGO ================= */
 const game={state:'idle',deck:null,queue:[],idx:0,cur:null,results:[],endAt:0,armed:false,busy:false,raf:0,lastSec:null,t:0,ft:0};
@@ -508,12 +513,7 @@ function showWord(){
   game.cur=game.queue[game.idx];
   $('#word').textContent=game.cur; fitWord();
 }
-function fitWord(){
-  const el=$('#word'), box=el.parentElement;
-  let s=Math.min(box.clientHeight*.5,box.clientWidth*.2,220);
-  el.style.fontSize=s+'px';
-  while((el.scrollWidth>el.clientWidth+1||el.scrollHeight>box.clientHeight*.92)&&s>18){s-=3;el.style.fontSize=s+'px'}
-}
+function fitWord(){fitInto($('#word'),$('#word').parentElement,220)}
 function loop(){
   if(game.state!=='play')return;
   const left=game.endAt-performance.now(), sec=Math.max(0,Math.ceil(left/1000));
@@ -794,10 +794,17 @@ $('#bFuseSeg').addEventListener('click',e=>{const f=e.target.dataset&&e.target.d
 $('#bReset').addEventListener('click',()=>{if(confirm('¿Reiniciar el conteo de explosiones?')){bomb.scores={};saveBomb();renderBomb()}});
 
 function bv(id){document.querySelectorAll('#bomb .bv').forEach(v=>v.classList.toggle('on',v.id===id))}
+// Busca el tamaño de letra más grande que quepa completo en la caja (sin contar su padding).
 function fitInto(elm,box,max){
-  let s=Math.min(box.clientHeight*.55,box.clientWidth*.22,max);
-  elm.style.fontSize=s+'px';
-  while((elm.scrollWidth>elm.clientWidth+1||elm.scrollHeight>box.clientHeight*.95)&&s>18){s-=3;elm.style.fontSize=s+'px'}
+  const cs=getComputedStyle(box);
+  const aw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const ah=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  if(aw<=0||ah<=0)return;
+  const fits=s=>{elm.style.fontSize=s+'px';return elm.scrollWidth<=elm.clientWidth+1&&elm.scrollHeight<=ah};
+  let lo=12, hi=Math.min(ah*.9,aw*.25,max);
+  if(fits(hi))return;
+  for(let k=0;k<14;k++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m}
+  elm.style.fontSize=Math.floor(lo)+'px';
 }
 function bStart(){
   audio(); wakeOn();
