@@ -194,7 +194,7 @@ details ul{padding-left:18px;margin:8px 0}
       <li><b>Inclina hacia arriba</b> (pantalla al techo) para pasar ⏭️</li>
       <li>También puedes <b>tocar la mitad izquierda</b> para correcto y la <b>derecha</b> para pasar.</li>
     </ul>
-    <p>Tip: en iPhone agrégalo a la pantalla de inicio (Compartir → Agregar a inicio) para jugar en pantalla completa. Si no se oye nada, revisa que el iPhone no esté en modo silencio.</p>
+    <p>Tip: en iPhone agrégalo a la pantalla de inicio (Compartir → Agregar a inicio) para jugar en pantalla completa. Si no se oye nada, sube el volumen y toca la pantalla una vez.</p>
   </details>
   </div>
 
@@ -384,12 +384,20 @@ let soundOn=store.get('snd',true);
 /* ================= SONIDO ================= */
 let ac=null;
 function audio(){
+  // iOS 16.4+: tratar la página como reproductor para que suene aunque el switch de silencio esté activado.
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
   if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-  if(ac&&ac.state==='suspended')ac.resume();
+  if(!ac)return null;
+  if(ac.state!=='running'){try{ac.resume()}catch(e){}}
+  // iOS solo "despierta" el audio si algo suena dentro de un toque: un sonido vacío basta.
+  try{const buf=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start(0)}catch(e){}
   return ac;
 }
+['touchend','pointerdown','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!ac||ac.state!=='running')audio()},{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running'){try{ac.resume()}catch(e){}}});
 function tone(f,d,o={}){
   if(!soundOn||!ac)return;
+  if(ac.state!=='running'){try{ac.resume()}catch(e){}}
   const {type='sine',vol=.25,at=0,to=null}=o;
   const t=ac.currentTime+at, osc=ac.createOscillator(), g=ac.createGain();
   osc.type=type; osc.frequency.setValueAtTime(f,t);
